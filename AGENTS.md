@@ -1,22 +1,20 @@
 # Repository Guide
 
-## Verify Changes
+## Tooling and Verification
 
-- Use Bun; `bun.lock` is authoritative. Install reproducibly with `bun install --frozen-lockfile`.
-- Run the same checks as CI, in order: `bun run check`, `bun run lint`, `bun run test`.
-- Use `bun run build` to verify the production bundle. Run one focused test with, for example, `bunx vitest run tests/state.test.ts`.
-- `bun run format` runs Oxfmt across the repository; lint and format ignore `dist/` and `node_modules/`.
+- Bun is required; `bun.lock` is authoritative. Install with `bun install --frozen-lockfile`.
+- CI runs `bun run check`, then `bun run lint`, then `bun run test`; preserve that order when reproducing CI.
+- Use `bun run build` for the production bundle and `bunx vitest run tests/state.test.ts` or `bunx vitest run tests/mask.test.ts` for focused tests.
+- `bun run format` runs Oxfmt and changes files; both Oxfmt and Oxlint ignore `dist/` and `node_modules/`.
 
-## Structure
+## Architecture
 
-- `src/App.svelte` wires the page, Three.js stage, controls, sharing, and PNG export.
-- `src/state.svelte.ts` owns the versioned `CharacterConfig`, defaults, validation, and URL-safe encoding/decoding. Keep config changes normalized and update the pure state tests.
-- `src/scene/` owns the Three.js camera, lighting, ring, character construction, and live character updates. `Scene.svelte` owns renderer/OrbitControls lifecycle and resource disposal.
-- `src/mask/` contains procedural canvas mask drawing; its rendering logic is covered by pure tests in `tests/mask.test.ts`.
-- `tests/` is for Vitest tests of state and mask behavior. There is no configured backend or external test service.
+- `src/main.ts` mounts `src/App.svelte`; `App.svelte` wires controls, the Three.js stage, URL sharing, and PNG export.
+- `src/state.svelte.ts` owns the versioned `CharacterConfig`, normalization, defaults, and URL-safe encoding/decoding. Config changes must remain normalized and update `tests/state.test.ts`.
+- `src/scene/` owns Three.js camera, lighting, ring, character construction, and updates. `src/scene/Scene.svelte` owns renderer/OrbitControls lifecycle and resource disposal.
+- `src/mask/` contains procedural canvas mask drawing; behavior is covered by `tests/mask.test.ts`. There is no backend or external test service.
 
-## Product Boundary
+## Deployment Boundary
 
-- `spec.md` is the current MVP scope. It defines the static Vite bundle and Cloudflare Workers Static Assets deployment; deferred features include named local saves, cape/belt toggles, custom assets, and server APIs.
-- `wrangler.jsonc` serves `./dist` with SPA fallback, so build before validating deployment-related changes.
-- `README.md` contains the original project overview and has a stale "Pre-code" status; do not use that status to infer implementation state.
+- `spec.md` defines the current MVP; named saves, cape/belt toggles, custom assets, GLTF deformation, crowd scenery, and server APIs are deferred.
+- `wrangler.jsonc` serves the static `dist/` directory with SPA fallback. Build before validating or deploying the Cloudflare Workers Static Assets output.
