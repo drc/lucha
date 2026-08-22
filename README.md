@@ -1,36 +1,45 @@
 # Lucha
 
-A Tony Hawk's Pro Skater–style character creator, but for **luchadores**.
+A Tony Hawk's Pro Skater-style character creator for **luchadores**.
 
-Built with **Vite + TypeScript + Three.js**.
+Lucha is a browser-based, low-poly 3D customizer. Adjust the luchador's silhouette and mask, then spin the character on an animated turntable. No account or backend is required.
 
-## Concept
+## Current MVP
 
-Spin the dials. Pull the levers. Suit up.
-
-A 3D turntable customizer inspired by THPS's create-a-skater screen — but the canvas is a luchador. Mask patterns, singlet colors, body proportions, cape, boots, championship belt, all tweaked live in the browser. No install, no account, just vibes.
-
-## Planned customization slots
-
-- **Mask** — procedural patterns (solid, stripes, lightning, diamond, cross), primary + secondary colors, eye shape, outline
-- **Body** — height, torso, shoulders, arm/leg thickness, head size (THPS-style sliders)
-- **Outfit** — singlet primary + accent, trunks color
-- **Gear** — boots, cape, championship belt (each toggleable + colorable)
-
-## Beyond the customize screen
-
-- Auto-rotating turntable with drag-to-orbit
-- Save / load characters to `localStorage`
-- Export the current pose as a PNG screenshot
-- Share via URL (state encoded in the query string — no backend)
+- Live body controls for height, torso, shoulders, arm thickness, leg thickness, and head size
+- Procedural mask textures with solid, stripes, lightning, diamond, and cross patterns
+- Twelve-color retro palette with primary and accent mask colors
+- Optional ink outline with adjustable width
+- Flat-shaded Three.js character and wrestling-ring backdrop
+- Auto-rotating, drag-to-orbit camera
+- Canvas-only PNG export
+- URL sharing through a versioned, URL-safe encoded character config
 
 ## Stack
 
-- Vite + TypeScript
-- Three.js (vanilla, no React runtime)
-- Procedural canvas textures for the mask — no external art assets required
-- Character assembled from Three.js primitives (capsules, boxes, torus) for full parametric control
+- Svelte 5, Vite, and TypeScript
+- Three.js without a React runtime
+- Procedural canvas textures with no external art assets
+- Primitive-built character geometry for live parametric updates
+- Vitest tests for state normalization, URL encoding, and mask rendering behavior
 
-## Status
+## Development
 
-Pre-code. Repo scaffolded, idea committed. Implementation to follow.
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Run the checks in the same order as CI:
+
+```sh
+bun run check
+bun run lint
+bun run test
+```
+
+Build the production bundle with `bun run build`. Cloudflare Workers Static Assets serves `dist/` with SPA fallback; deployment configuration is in `wrangler.jsonc`.
+
+## Deferred
+
+Named local saves, cape and championship-belt toggles, richer mask variants, custom assets, GLTF deformation, crowd scenery, and server APIs are outside the current MVP.
