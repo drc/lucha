@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { CharacterConfig } from "../state.svelte";
-import { generateMaskCanvas } from "../mask/generate";
+import type { CharacterConfig } from "@/state.svelte";
+import { generateMaskCanvas } from "@/mask/generate";
 
 const material = (color: THREE.ColorRepresentation) =>
   new THREE.MeshStandardMaterial({ color, flatShading: true });

@@ -15,7 +15,8 @@ export const PALETTE = [
   "#8ac926",
 ] as const;
 
-export type MaskPattern = "solid" | "stripes" | "lightning" | "diamond" | "cross";
+export type MaskPattern =
+  "solid" | "stripes" | "lightning" | "diamond" | "cross";
 
 export interface BodyConfig {
   height: number;
@@ -44,7 +45,8 @@ export interface CharacterConfig {
 }
 
 const clamp = (value: unknown, min: number, max: number, fallback: number) => {
-  const number = typeof value === "number" && Number.isFinite(value) ? value : fallback;
+  const number =
+    typeof value === "number" && Number.isFinite(value) ? value : fallback;
   return Math.min(max, Math.max(min, number));
 };
 
@@ -75,18 +77,30 @@ export function createDefaultConfig(): CharacterConfig {
 }
 
 export function normalizeConfig(input: unknown): CharacterConfig {
-  const value = input && typeof input === "object" ? (input as Partial<CharacterConfig>) : {};
+  const value =
+    input && typeof input === "object"
+      ? (input as Partial<CharacterConfig>)
+      : {};
   const body =
-    value.body && typeof value.body === "object" ? (value.body as Partial<BodyConfig>) : {};
+    value.body && typeof value.body === "object"
+      ? (value.body as Partial<BodyConfig>)
+      : {};
   const mask =
-    value.mask && typeof value.mask === "object" ? (value.mask as Partial<MaskConfig>) : {};
-  const pattern = ["solid", "stripes", "lightning", "diamond", "cross"].includes(
-    mask.pattern as string,
-  )
+    value.mask && typeof value.mask === "object"
+      ? (value.mask as Partial<MaskConfig>)
+      : {};
+  const pattern = [
+    "solid",
+    "stripes",
+    "lightning",
+    "diamond",
+    "cross",
+  ].includes(mask.pattern as string)
     ? (mask.pattern as MaskPattern)
     : DEFAULT_CONFIG.mask.pattern;
   const color = (candidate: unknown, fallback: string) =>
-    typeof candidate === "string" && PALETTE.includes(candidate as (typeof PALETTE)[number])
+    typeof candidate === "string" &&
+    PALETTE.includes(candidate as (typeof PALETTE)[number])
       ? candidate
       : fallback;
 
@@ -96,8 +110,18 @@ export function normalizeConfig(input: unknown): CharacterConfig {
       height: clamp(body.height, 0, 1, DEFAULT_CONFIG.body.height),
       torso: clamp(body.torso, 0, 1, DEFAULT_CONFIG.body.torso),
       shoulders: clamp(body.shoulders, 0, 1, DEFAULT_CONFIG.body.shoulders),
-      armThickness: clamp(body.armThickness, 0, 1, DEFAULT_CONFIG.body.armThickness),
-      legThickness: clamp(body.legThickness, 0, 1, DEFAULT_CONFIG.body.legThickness),
+      armThickness: clamp(
+        body.armThickness,
+        0,
+        1,
+        DEFAULT_CONFIG.body.armThickness,
+      ),
+      legThickness: clamp(
+        body.legThickness,
+        0,
+        1,
+        DEFAULT_CONFIG.body.legThickness,
+      ),
       headSize: clamp(body.headSize, 0, 1, DEFAULT_CONFIG.body.headSize),
     },
     mask: {
@@ -105,12 +129,24 @@ export function normalizeConfig(input: unknown): CharacterConfig {
       primary: color(mask.primary, DEFAULT_CONFIG.mask.primary),
       secondary: color(mask.secondary, DEFAULT_CONFIG.mask.secondary),
       symmetric:
-        typeof mask.symmetric === "boolean" ? mask.symmetric : DEFAULT_CONFIG.mask.symmetric,
+        typeof mask.symmetric === "boolean"
+          ? mask.symmetric
+          : DEFAULT_CONFIG.mask.symmetric,
       eyeCutout:
-        typeof mask.eyeCutout === "boolean" ? mask.eyeCutout : DEFAULT_CONFIG.mask.eyeCutout,
-      outline: typeof mask.outline === "boolean" ? mask.outline : DEFAULT_CONFIG.mask.outline,
+        typeof mask.eyeCutout === "boolean"
+          ? mask.eyeCutout
+          : DEFAULT_CONFIG.mask.eyeCutout,
+      outline:
+        typeof mask.outline === "boolean"
+          ? mask.outline
+          : DEFAULT_CONFIG.mask.outline,
       outlineColor: color(mask.outlineColor, DEFAULT_CONFIG.mask.outlineColor),
-      outlineWidth: clamp(mask.outlineWidth, 0, 0.2, DEFAULT_CONFIG.mask.outlineWidth),
+      outlineWidth: clamp(
+        mask.outlineWidth,
+        0,
+        0.2,
+        DEFAULT_CONFIG.mask.outlineWidth,
+      ),
     },
   };
 }
@@ -121,14 +157,19 @@ export function encodeConfig(config: CharacterConfig): string {
   const bytes = new TextEncoder().encode(json);
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 export function decodeConfig(encoded: string): CharacterConfig | null {
   try {
     const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
     const binary = atob(base64 + "=".repeat((4 - (base64.length % 4)) % 4));
-    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const bytes = Uint8Array.from(binary, (character) =>
+      character.charCodeAt(0),
+    );
     const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (
       !parsed ||

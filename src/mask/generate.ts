@@ -1,5 +1,5 @@
-import { DEFAULT_CONFIG, type MaskConfig } from "../state.svelte";
-import { drawPattern, type PatternContext } from "./patterns";
+import { DEFAULT_CONFIG, type MaskConfig } from "@/state.svelte";
+import { drawPattern, type PatternContext } from "@/mask/patterns";
 
 export interface MaskRenderOptions extends MaskConfig {
   width?: number;

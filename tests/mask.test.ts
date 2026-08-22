@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CONFIG } from "../src/state.svelte";
-import { renderMask } from "../src/mask/generate";
-import { drawPattern, type PatternContext } from "../src/mask/patterns";
+import { DEFAULT_CONFIG } from "@/state.svelte";
+import { renderMask } from "@/mask/generate";
+import { drawPattern, type PatternContext } from "@/mask/patterns";
 
 function mockContext() {
   const calls: string[] = [];

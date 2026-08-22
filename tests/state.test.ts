@@ -6,7 +6,7 @@ import {
   encodeConfig,
   normalizeConfig,
   PALETTE,
-} from "../src/state.svelte";
+} from "@/state.svelte";
 
 describe("character config", () => {
   it("round trips a versioned config through URL-safe base64", () => {

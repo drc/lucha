@@ -1,9 +1,9 @@
 <script lang="ts">
-  import Scene from './scene/Scene.svelte'
-  import Controls from './ui/Controls.svelte'
-  import ExportButton from './ui/ExportButton.svelte'
-  import { createDefaultConfig, decodeConfig, encodeConfig } from './state.svelte'
-  import type { CharacterConfig } from './state.svelte'
+  import Scene from '@/scene/Scene.svelte'
+  import Controls from '@/ui/Controls.svelte'
+  import ExportButton from '@/ui/ExportButton.svelte'
+  import { createDefaultConfig, decodeConfig, encodeConfig } from '@/state.svelte'
+  import type { CharacterConfig } from '@/state.svelte'
 
   let config = $state<CharacterConfig>(createDefaultConfig())
   let scene = $state<Scene | undefined>()

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type Scene from '../scene/Scene.svelte'
+  import type Scene from '@/scene/Scene.svelte'
   export let scene: Scene | undefined = undefined
   function download() {
     const data = scene?.exportPng()

@@ -2,12 +2,12 @@
   import { onDestroy, onMount } from 'svelte'
   import * as THREE from 'three'
   import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-  import { createCamera, resizeCamera } from './camera'
-  import { createCharacter, updateCharacter } from './character'
-  import { createDefaultConfig } from '../state.svelte'
-  import type { CharacterConfig } from '../state.svelte'
-  import { createLighting } from './lighting'
-  import { createRing } from './ring'
+  import { createCamera, resizeCamera } from '@/scene/camera'
+  import { createCharacter, updateCharacter } from '@/scene/character'
+  import { createDefaultConfig } from '@/state.svelte'
+  import type { CharacterConfig } from '@/state.svelte'
+  import { createLighting } from '@/scene/lighting'
+  import { createRing } from '@/scene/ring'
 
   export let config: CharacterConfig = createDefaultConfig()
   export let autoRotate = true
