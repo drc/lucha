@@ -1,117 +1,153 @@
 import * as THREE from "three";
-import type { CharacterConfig } from "@/state.svelte";
-import { generateMaskCanvas } from "@/mask/generate";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { CharacterConfig, SkinSlot } from "@/state.svelte";
 
-const material = (color: THREE.ColorRepresentation) =>
-  new THREE.MeshStandardMaterial({ color, flatShading: true });
+export type SkinTextures = Partial<Record<SkinSlot, THREE.Texture>>;
 
-function mesh(
-  geometry: THREE.BufferGeometry,
-  material: THREE.Material,
-  position: THREE.Vector3,
-  parent: THREE.Group,
-) {
-  const object = new THREE.Mesh(geometry, material);
-  object.position.copy(position);
-  object.castShadow = true;
-  object.receiveShadow = true;
-  parent.add(object);
-  return object;
+const SUIT_MATERIAL_NAME = "SD_Luchador";
+
+let modelPromise: Promise<THREE.Object3D> | undefined;
+
+export function createCharacter(): THREE.Group {
+  return new THREE.Group();
 }
 
-export function createCharacter(config: CharacterConfig) {
-  const root = new THREE.Group();
-  updateCharacter(root, config);
-  return root;
+export function loadCharacterModel(): Promise<THREE.Object3D> {
+  if (!modelPromise) {
+    modelPromise = new GLTFLoader()
+      .loadAsync("/models/luchador.glb")
+      .then((gltf) => prepareModel(gltf.scene))
+      .catch((error: unknown) => {
+        modelPromise = undefined;
+        throw error;
+      });
+  }
+  return modelPromise;
 }
 
-export function updateCharacter(root: THREE.Group, config: CharacterConfig) {
-  root.traverse((object) => {
+function prepareModel(scene: THREE.Object3D): THREE.Object3D {
+  // The GLB bundles a Sketchfab ring environment that would clash with the app's own backdrop.
+  const stripped: THREE.Object3D[] = [];
+  scene.traverse((object) => {
+    if (object.name.startsWith("ring:")) stripped.push(object);
+  });
+  for (const object of stripped) object.parent?.remove(object);
+
+  scene.traverse((object) => {
     if (object instanceof THREE.Mesh) {
-      object.geometry.dispose();
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
-      for (const item of materials) {
-        if (item instanceof THREE.MeshStandardMaterial && item.map) item.map.dispose();
-        item.dispose();
-      }
+      // Skinned-mesh bounds lag behind posed joints; never let them cull the render.
+      object.frustumCulled = false;
     }
   });
-  root.clear();
-  const { body, mask: maskConfig } = config;
-  const height = 0.82 + body.height * 0.36;
-  const shoulders = 0.84 + body.shoulders * 0.34;
-  const arm = 0.82 + body.armThickness * 0.36;
-  const leg = 0.82 + body.legThickness * 0.36;
-  const head = 0.86 + body.headSize * 0.28;
-  const suit = material(0x167c80);
-  const accent = material(maskConfig.secondary);
-  const mask = material(0xffffff);
-  const maskTexture = new THREE.CanvasTexture(generateMaskCanvas(maskConfig));
-  maskTexture.colorSpace = THREE.SRGBColorSpace;
-  mask.map = maskTexture;
-  mask.transparent = true;
-  const trunks = material(maskConfig.primary);
-  const boots = material(0x29232a);
 
-  const torsoY = 1.85 * height;
-  mesh(
-    new THREE.CapsuleGeometry(0.62 * shoulders, (0.88 + body.torso * 0.4) * height, 4, 8),
-    suit,
-    new THREE.Vector3(0, torsoY, 0),
-    root,
-  ).scale.set(shoulders, 1, 0.68);
-  mesh(
-    new THREE.BoxGeometry(1.18 * shoulders, 0.28, 0.58),
-    trunks,
-    new THREE.Vector3(0, 1.2 * height, 0),
-    root,
-  );
+  const wrapper = new THREE.Group();
+  wrapper.add(scene);
+  const box = new THREE.Box3().setFromObject(wrapper);
+  const size = box.getSize(new THREE.Vector3());
+  wrapper.scale.setScalar(3.6 / Math.max(size.y, Number.EPSILON));
+  box.setFromObject(wrapper);
+  const center = box.getCenter(new THREE.Vector3());
+  wrapper.position.set(-center.x, -box.min.y, -center.z);
+  return wrapper;
+}
 
-  const headObject = mesh(
-    new THREE.IcosahedronGeometry(0.52 * head, 1),
-    mask,
-    new THREE.Vector3(0, 3.05 * height, 0),
-    root,
-  );
-  headObject.scale.z = 0.88;
-  for (const side of [-1, 1]) {
-    mesh(
-      new THREE.CapsuleGeometry(0.19 * arm, 0.75 * height, 3, 6),
-      suit,
-      new THREE.Vector3(side * 0.86 * shoulders, 1.85 * height, 0),
-      root,
-    ).rotation.z = side * -0.12;
-    mesh(
-      new THREE.CapsuleGeometry(0.23 * leg, 0.64 * height, 3, 6),
-      trunks,
-      new THREE.Vector3(side * 0.3, 0.62 * height, 0),
-      root,
-    );
-    mesh(
-      new THREE.BoxGeometry(0.42, 0.22, 0.72),
-      boots,
-      new THREE.Vector3(side * 0.3, 0.18, 0.08),
-      root,
-    );
-    const eye = mesh(
-      new THREE.SphereGeometry(0.1 * head, 6, 4),
-      maskConfig.eyeCutout ? boots : accent,
-      new THREE.Vector3(side * 0.18 * head, 3.13 * height, 0.45 * head),
-      root,
-    );
-    eye.scale.set(1.4, 0.6, 0.25);
+function thickness(value: number) {
+  return 0.8 + value * 0.4;
+}
+
+// Rig names carry numeric suffixes (e.g. mixamorig:Spine1_03); anchors keep
+// HeadTop_End out of the head pattern and Spine1 distinct from Spine2.
+function shapeBone(bone: THREE.Bone, body: CharacterConfig["body"]) {
+  const name = bone.name;
+  let scale: [number, number, number] | undefined;
+  if (/^mixamorig:(Spine|Spine1)_\d+$/.test(name)) {
+    const value = thickness(body.torso);
+    scale = [value, 1, value];
+  } else if (/^mixamorig:Spine2_\d+$/.test(name)) {
+    scale = [thickness(body.shoulders), 1, 1];
+  } else if (/^mixamorig:(Left|Right)(Arm|ForeArm)_\d+$/.test(name)) {
+    const value = thickness(body.armThickness);
+    scale = [value, 1, value];
+  } else if (/^mixamorig:(Left|Right)(UpLeg|Leg)_\d+$/.test(name)) {
+    const value = thickness(body.legThickness);
+    scale = [value, 1, value];
+  } else if (/^mixamorig:Head_\d+$/.test(name)) {
+    const value = thickness(body.headSize);
+    scale = [value, value, value];
   }
-  mesh(
-    new THREE.TorusGeometry(0.43 * shoulders, 0.08, 6, 8),
-    accent,
-    new THREE.Vector3(0, 2.27 * height, 0),
-    root,
-  ).rotation.x = Math.PI / 2;
+  if (scale) bone.scale.set(scale[0], scale[1], scale[2]);
+}
 
-  mesh(
-    new THREE.TorusGeometry(0.62 * shoulders, 0.08, 6, 8),
-    accent,
-    new THREE.Vector3(0, 1.39 * height, 0),
-    root,
-  ).rotation.x = Math.PI / 2;
+const tintColorCache = new WeakMap<THREE.Texture, THREE.Color>();
+
+function averageTextureColor(texture: THREE.Texture): THREE.Color | undefined {
+  const cached = tintColorCache.get(texture);
+  if (cached) return cached;
+  const image = texture.image;
+  if (!image || !(image.width > 0)) return undefined;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 16;
+    canvas.height = 16;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return undefined;
+    context.drawImage(image, 0, 0, 16, 16);
+    const data = context.getImageData(0, 0, 16, 16).data;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let count = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index + 3] < 128) continue;
+      r += data[index];
+      g += data[index + 1];
+      b += data[index + 2];
+      count++;
+    }
+    if (!count) return undefined;
+    const color = new THREE.Color(r / count / 255, g / count / 255, b / count / 255);
+    const hsl = { h: 0, s: 0, l: 0 };
+    color.getHSL(hsl);
+    // Lift lightness so multiplying over the baked texture keeps it readable.
+    color.setHSL(hsl.h, hsl.s, Math.max(hsl.l, 0.62));
+    tintColorCache.set(texture, color);
+    return color;
+  } catch {
+    return undefined;
+  }
+}
+
+function combinedTint(skins: SkinTextures): THREE.Color {
+  const combined = new THREE.Color(0, 0, 0);
+  let count = 0;
+  for (const slot of Object.keys(skins) as SkinSlot[]) {
+    const texture = skins[slot];
+    const color = texture ? averageTextureColor(texture) : undefined;
+    if (!color) continue;
+    combined.add(color);
+    count++;
+  }
+  if (count > 0) combined.multiplyScalar(1 / count);
+  else combined.setRGB(1, 1, 1);
+  return combined;
+}
+
+export function updateCharacter(
+  root: THREE.Group,
+  config: CharacterConfig,
+  skins: SkinTextures = {},
+) {
+  // The loaded GLB persists across updates; nothing here may dispose its geometry or materials.
+  root.scale.setScalar(0.8 + config.body.height * 0.4);
+  root.traverse((object) => {
+    if (object instanceof THREE.Bone) shapeBone(object, config.body);
+  });
+  const tint = combinedTint(skins);
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of materials) {
+      if (material.name === SUIT_MATERIAL_NAME) material.color.copy(tint);
+    }
+  });
 }
